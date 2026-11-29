@@ -19,10 +19,11 @@ export default class Board extends HTMLElement {
   #editSvg = null;
   #form = null;
   #input = null;
+  #position = undefined;
   #title = "";
   #titleElement = null;
 
-  constructor({ databaseId, title, dragLevel } = {}) {
+  constructor({ databaseId, title, dragLevel, position } = {}) {
     super();
 
     this.draggable = true;
@@ -30,6 +31,7 @@ export default class Board extends HTMLElement {
     this.#databaseId = databaseId ?? this.#databaseId;
     this.#title = title ?? this.#title;
     this.dragLevel = dragLevel ?? this.dataset.dragLevel ?? this.dragLevel;
+    this.#position = position ?? this.position;
 
     this._edit = this.edit.bind(this);
     this._submit = this.submit.bind(this);
@@ -75,6 +77,10 @@ export default class Board extends HTMLElement {
 
   get input() {
     return this.#input;
+  }
+
+  get position() {
+    return this.#position;
   }
 
   get title() {
@@ -126,6 +132,15 @@ export default class Board extends HTMLElement {
     this.#input = input;
   }
 
+  set position(position) {
+    if (this.dataset.position !== position) {
+      this.dataset.position = position;
+      return;
+    }
+
+    this.#position = position;
+  }
+
   set title(title) {
     if (this.dataset.title != title) {
       this.dataset.title = title;
@@ -159,6 +174,8 @@ export default class Board extends HTMLElement {
   }
 
   setupDOM() {
+    this.position = this.dataset.position || this.position;
+
     const header =
       this.querySelector("header") ?? document.createElement("header");
 
@@ -355,12 +372,19 @@ export default class Board extends HTMLElement {
       case "data-drag-level":
         this.dragLevel = newValue;
         break;
+      case "data-position":
+        this.position = newValue;
+        break;
       default:
         break;
     }
   }
 
-  static observedAttributes = ["data-title"];
+  static observedAttributes = [
+    "data-title",
+    "data-drag-level",
+    "data-position",
+  ];
 }
 
 customElements.define("aeee-board", Board);

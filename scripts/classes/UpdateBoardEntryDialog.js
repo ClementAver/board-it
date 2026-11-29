@@ -17,8 +17,6 @@ export default class updateBoardEntryDialog extends Dialog {
 
     this._beforeToggle = this.beforeToggle.bind(this);
     this._submit = this.submit.bind(this);
-
-    window.addEventListener("submit", (event) => console.log(event));
   }
 
   get form() {

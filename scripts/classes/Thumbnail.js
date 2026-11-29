@@ -5,6 +5,10 @@ import manageClasses from "../utilities/manageClasses.js";
 import Svg from "./Svg.js";
 import Tooltip from "./Tooltip.js";
 
+const { request: userUpdateBoardEntry } = backIt.registered(
+  "userUpdateBoardEntry",
+);
+
 export default class Thumbnail extends HTMLElement {
   #alternate = "";
   #caption = "";
@@ -24,6 +28,7 @@ export default class Thumbnail extends HTMLElement {
   #isRounded = false;
   #isSelectable = false;
   #placeholderImage = `${window.location.origin}/assets/pictures/thumbnail_placehoder.png`;
+  #position = undefined;
   #source = "";
 
   constructor({
@@ -37,6 +42,7 @@ export default class Thumbnail extends HTMLElement {
     isDeletable,
     isRounded,
     isSelectable,
+    position,
     source,
   } = {}) {
     super();
@@ -51,6 +57,7 @@ export default class Thumbnail extends HTMLElement {
     this.#isDeletable = isDeletable ?? this.#isDeletable;
     this.#isRounded = isRounded ?? this.#isRounded;
     this.#isSelectable = isSelectable ?? this.#isSelectable;
+    this.#position = position ?? this.position;
     this.#source = source ?? this.#source;
 
     this._toggleChecked = this.toggleChecked.bind(this);
@@ -127,6 +134,10 @@ export default class Thumbnail extends HTMLElement {
 
   get placeholderImage() {
     return this.#placeholderImage;
+  }
+
+  get position() {
+    return this.#position;
   }
 
   get source() {
@@ -264,6 +275,15 @@ export default class Thumbnail extends HTMLElement {
     this.#placeholderImage = placeholderImage;
   }
 
+  set position(position) {
+    if (this.dataset.position !== position) {
+      this.dataset.position = position;
+      return;
+    }
+
+    this.#position = position;
+  }
+
   set source(source) {
     if (this.dataset.source !== source) {
       this.dataset.source = source;
@@ -307,6 +327,7 @@ export default class Thumbnail extends HTMLElement {
     source,
     alternate,
     caption,
+    position,
     isDeletable,
     isEditable,
     isChecked,
@@ -331,6 +352,7 @@ export default class Thumbnail extends HTMLElement {
     this.isEditable = isEditable ?? this.isEditable;
     this.isRounded = isRounded ?? this.isRounded;
     this.isSelectable = isSelectable ?? this.isSelectable;
+    this.position = position || this.dataset.position || this.position;
     this.source = source ?? this.dataset.source ?? this.source;
 
     this.checkbox =
@@ -427,6 +449,28 @@ export default class Thumbnail extends HTMLElement {
     if (this.isSelectable) this.isChecked = !this.isChecked;
   }
 
+  async update(formData) {
+    if (this.databaseId)
+      try {
+        const response = await userUpdateBoardEntry({
+          pathname: `/${this.databaseId}`,
+          body: formData,
+        });
+        const result = await response.json();
+        if (response.ok) {
+          if (result.id !== this.databaseId) {
+            throw new Error(`wrong id returned on an update operation`);
+          }
+          this.caption = result.caption;
+        }
+      } catch (error) {
+        handleError({
+          text: `Une Erreur est survenue lors de la mise à jour de la vignette correspondant à l'entrée portant l'identifiant n°${this.databaseId}.`,
+          error,
+        });
+      }
+  }
+
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
 
@@ -452,6 +496,9 @@ export default class Thumbnail extends HTMLElement {
       case "data-is-selectable":
         this.isSelectable = newValue.toString() === "true";
         break;
+      case "data-position":
+        this.position = newValue;
+        break;
       case "data-source":
         this.source = newValue;
         break;
@@ -468,6 +515,7 @@ export default class Thumbnail extends HTMLElement {
     "data-is-editable",
     "data-is-rounded",
     "data-is-selectable",
+    "data-position",
     "data-source",
   ];
 }
@@ -496,6 +544,7 @@ export function createThumbnail(
   if (boardEntry) {
     thumbnail.draggable = true;
     thumbnail.dataset.dragLevel = 2;
+    thumbnail.position = boardEntry.position;
   }
   thumbnail.deleteCallback = (event) => {
     window.thumbnail = thumbnail;

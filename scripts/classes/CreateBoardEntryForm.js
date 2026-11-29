@@ -1,6 +1,7 @@
 import backIt from "../api/backIt.js";
 import handleError from "../utilities/handleError.js";
 import Thumbnail from "./Thumbnail.js";
+import { generateNKeysBetween } from "../dependencies/fractional-indexing-4.0.0/src/index.js";
 
 const { request: userCreateBoardEntries } = backIt.registered(
   "userCreateBoardEntries",
@@ -48,18 +49,24 @@ export default class CreateBoardEntryForm extends HTMLFormElement {
         );
       }
       const body = [];
-      let position = window.board.querySelectorAll("aeee-thumbnail").length + 1;
-      const thumbnails = Array.from(this.querySelectorAll("aeee-thumbnail"))
-        .filter((thumbnail) => thumbnail.dataset.isChecked === "true")
-        .map((thumbnail) => {
-          const dto = {};
-          dto.caption = thumbnail.caption;
-          dto.position = position++;
-          dto.boardId = window.board.databaseId;
-          dto.imageId = thumbnail.databaseId;
-          body.push(dto);
-          return thumbnail;
-        });
+      const selectedThumbnails = Array.from(
+        this.querySelectorAll("aeee-thumbnail"),
+      ).filter((thumbnail) => thumbnail.dataset.isChecked === "true");
+      const boardThumbnails = window.board.querySelectorAll("aeee-thumbnail");
+      const lexicographicKeys = generateNKeysBetween(
+        boardThumbnails[boardThumbnails.length - 1]?.position ?? null,
+        null,
+        selectedThumbnails.length,
+      );
+ 
+      for (const [i, thumbnail] of selectedThumbnails.entries()) {
+        const dto = {};
+        dto.caption = thumbnail.caption;
+        dto.position = lexicographicKeys[i];
+        dto.boardId = window.board.databaseId;
+        dto.imageId = thumbnail.databaseId;
+        body.push(dto);
+      }
 
       const response = await userCreateBoardEntries({
         body: JSON.stringify(body),
@@ -67,19 +74,15 @@ export default class CreateBoardEntryForm extends HTMLFormElement {
       const result = await response.json();
 
       if (response.status === 201) {
-        thumbnails.forEach((thumbnail) => {
+        for (const [i, thumbnail] of selectedThumbnails.entries()) {
           thumbnail.isSelectable = false;
           thumbnail.isChecked = false;
           thumbnail.draggable = true;
           thumbnail.dataset.dragLevel = 2;
+          thumbnail.databaseId = result[i].id;
+          thumbnail.position = result[i].position;
           window.board.appendChild(thumbnail);
-          thumbnail.databaseId = result.find(
-            (it) =>
-              it.position ===
-              thumbnail.parentElement.getElementsByTagName("aeee-thumbnail")
-                .length,
-          ).id;
-        });
+        }
         this.closest("dialog")?.close();
       }
     } catch (error) {

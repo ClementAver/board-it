@@ -39,7 +39,7 @@ export default class DragSorter extends HTMLElement {
       !underneath ||
       underneath === event.target ||
       underneath.closest("[data-frozen]") ||
-      underneath.id === "add-board"
+      underneath.id === "add-board-button"
     )
       return;
     [event.target, underneath].forEach((element) => {

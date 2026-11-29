@@ -1,6 +1,8 @@
+import AddBoardButton from "../classes/AddBoardButton.js";
 import backIt from "../api/backIt.js";
 import Board from "../classes/Board.js";
 import CreateBoardEntryDialog from "../classes/CreateBoardEntryDialog.js";
+import CreateBoardEntryForm from "../classes/CreateBoardEntryForm.js";
 import CustomizableFileInput from "../classes/CustomizableFileInput.js";
 import debug from "../utilities/debug.js";
 import DeleteDialog from "../classes/DeleteDialog.js";
@@ -19,108 +21,49 @@ import Tooltip from "../classes/Tooltip.js";
 import UploadImageForm from "../classes/UploadImageForm.js";
 import UpdateBoardEntryForm from "../classes/UpdateBoardEntryForm.js";
 import updateBoardEntryDialog from "../classes/UpdateBoardEntryDialog.js";
-import CreateBoardEntryForm from "../classes/CreateBoardEntryForm.js";
 import { createThumbnail } from "../classes/Thumbnail.js";
+import { generateKeyBetween } from "../dependencies/fractional-indexing-4.0.0/src/index.js";
 
 initAnchors();
 initDrawers();
 
-const { request: userCreateBoard } = backIt.registered("userCreateBoard");
 const { request: readBoards } = backIt.registered("readBoards");
 const { request: readBoardEntries } = backIt.registered("readBoardEntries");
-const { request: userUpdateBoardEntry } = backIt.registered(
-  "userUpdateBoardEntry",
-);
 const { request: readImage } = backIt.registered("readImage");
-const { request: readImageBytes } = backIt.registered("readImageBytes");
 
 window.onSortedDragEnd = (event) => {
   const element = event.target;
   const board = event.target.closest("aeee-board");
   if (!board) return;
   if (!element.databaseId) return;
-  const position =
-    Array.from(
-      element.parentElement?.querySelectorAll(
-        `${element.nodeName.toLowerCase()}`,
-      ),
-    ).findIndex((it) => {
-      return it === element;
-    }) + 1;
+  if (!element.position) return;
+
+  const position = generateKeyBetween(
+    element.previousSibling?.position ?? null,
+    element.nextSibling?.position ?? null,
+  );
   const formData = new FormData();
   formData.append("position", position);
-  formData.append("boardId", board.databaseId);
   switch (element.nodeName.toLowerCase()) {
     case "aeee-board":
       element.update(formData);
       break;
     case "aeee-thumbnail":
-      editBoardEntry(element, formData);
+      formData.append("boardId", board.databaseId);
+      element.update(formData);
       break;
     default:
       break;
   }
 };
 
-async function editBoardEntry(thumbnail, formData) {
-  if (thumbnail.databaseId)
-    try {
-      const response = await userUpdateBoardEntry({
-        pathname: `/${thumbnail.databaseId}`,
-        body: formData,
-      });
-      const result = await response.json();
-      if (response.ok) {
-        if (result.id !== thumbnail.databaseId) {
-          throw new Error(`wrong id returned on an update operation`);
-        }
-        thumbnail.caption = result.caption;
-      }
-    } catch (error) {
-      handleError({
-        text: `Une Erreur est survenue lors de la mise à jour de la vignette correspondant à l'entrée portant l'identifiant n°${thumbnail.databaseId}.`,
-        error,
-      });
-    }
-}
-
-const addBoardButton = document.getElementById("add-board");
-addBoardButton.addEventListener("click", async (event) => {
-  let position =
-    Array.from(event.target.parentElement?.children).findIndex((it) => {
-      return it === event.target;
-    }) + 1;
-
-  let formData = new FormData();
-  formData.append("title", "Nouveau tableau");
-  formData.append("position", position);
-
-  try {
-    const response = await userCreateBoard({
-      body: formData,
-    });
-    const result = await response.json();
-    if (response.ok) {
-      insertSibling(
-        new Board({ databaseId: result.id, dragLevel: 1, title: result.title }),
-        addBoardButton,
-        "before",
-      );
-    }
-  } catch (error) {
-    handleError({
-      text: `Une Erreur est survenue lors de la création d'un tableau.`,
-      error,
-    });
-  }
-});
-addBoardButton.addEventListener("dragover", (e) => {
-  if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
-});
-
 const boards = await readBoards()
   .then((response) => response.json())
-  .then((result) => result.boards.sort((a, b) => a.position - b.position))
+  .then((result) =>
+    result.boards.sort((a, b) =>
+      a.position < b.position ? -1 : a.position > b.position ? 1 : 0,
+    ),
+  )
   .catch((error) =>
     handleError({
       text: `Une Erreur est survenue lors de la récupération des tableaux.`,
@@ -135,7 +78,7 @@ const insertedBoards = boards.map((board) => {
       instance: board,
       element: insertSibling(
         new Board({ databaseId: board.id, title: board.title, dragLevel: 1 }),
-        addBoardButton,
+        document.getElementById("add-board-button"),
         "before",
       ),
     };
@@ -158,7 +101,9 @@ let boardEntries = await Promise.all(
     })
       .then((response) => response.json())
       .then((result) =>
-        result.boardEntries.sort((a, b) => a.position - b.position),
+        result.boardEntries.sort((a, b) =>
+          a.position < b.position ? -1 : a.position > b.position ? 1 : 0,
+        ),
       )
       .catch((error) =>
         handleError({
