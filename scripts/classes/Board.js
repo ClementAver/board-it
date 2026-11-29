@@ -5,6 +5,7 @@ import manageClasses from "../utilities/manageClasses.js";
 import CreateBoardEntryDialog from "./CreateBoardEntryDialog.js";
 import Svg from "./Svg.js";
 import Tooltip from "./Tooltip.js";
+import { generateKeyBetween } from "../dependencies/fractional-indexing-4.0.0/src/index.js";
 
 const { request: userUpdateBoard } = backIt.registered("userUpdateBoard");
 
@@ -175,6 +176,7 @@ export default class Board extends HTMLElement {
 
   setupDOM() {
     this.position = this.dataset.position || this.position;
+    this.dataset.position = this.position;
 
     const header =
       this.querySelector("header") ?? document.createElement("header");
@@ -311,12 +313,10 @@ export default class Board extends HTMLElement {
       (event.type === "blur" && event.relatedTarget === this.editButton)
     )
       return;
-    const position =
-      Array.from(this.parentElement?.querySelectorAll("aeee-board")).findIndex(
-        (it) => {
-          return it.databaseId === this.databaseId;
-        },
-      ) + 1;
+    const position = generateKeyBetween(
+      this.previousSibling?.position ?? null,
+      this.nextSibling?.position ?? null,
+    );
     const formData = new FormData(this.form);
     formData.append("position", position);
     await this.update(formData);

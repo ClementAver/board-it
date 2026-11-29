@@ -2,6 +2,7 @@ import backIt from "../api/backIt.js";
 import Board from "../classes/Board.js";
 import handleError from "../utilities/handleError.js";
 import insertSibling from "../utilities/insertSibling.js";
+import { generateKeyBetween } from "../dependencies/fractional-indexing-4.0.0/src/index.js";
 
 const { request: userCreateBoard } = backIt.registered("userCreateBoard");
 
@@ -10,15 +11,15 @@ export default class AddBoardButton extends HTMLButtonElement {
     super();
 
     this.addEventListener("click", async (event) => {
-      let position =
-        Array.from(event.target.parentElement?.children).findIndex((it) => {
-          return it === event.target;
-        }) + 1;
-    
+      const position = generateKeyBetween(
+        this.previousSibling?.position ?? null,
+        this.nextSibling?.position ?? null,
+      );
+
       let formData = new FormData();
       formData.append("title", "Nouveau tableau");
       formData.append("position", position);
-    
+
       try {
         const response = await userCreateBoard({
           body: formData,
@@ -26,7 +27,12 @@ export default class AddBoardButton extends HTMLButtonElement {
         const result = await response.json();
         if (response.ok) {
           insertSibling(
-            new Board({ databaseId: result.id, dragLevel: 1, title: result.title }),
+            new Board({
+              databaseId: result.id,
+              dragLevel: 1,
+              title: result.title,
+              position,
+            }),
             this,
             "before",
           );

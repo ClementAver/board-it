@@ -77,7 +77,12 @@ const insertedBoards = boards.map((board) => {
     return {
       instance: board,
       element: insertSibling(
-        new Board({ databaseId: board.id, title: board.title, dragLevel: 1 }),
+        new Board({
+          databaseId: board.id,
+          dragLevel: 1,
+          title: board.title,
+          position: board.position,
+        }),
         document.getElementById("add-board-button"),
         "before",
       ),
