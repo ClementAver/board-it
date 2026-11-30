@@ -10,12 +10,6 @@ export default class UpdateBoardEntryForm extends HTMLFormElement {
       submitButton ??
       this.querySelector('button[type="submit"]') ??
       this.submitButton;
-
-    // TODO : check if useful
-    this.addEventListener("submit", (event) => {
-      console.log(event);
-      event.preventDefault();
-    });
   }
 
   get input() {

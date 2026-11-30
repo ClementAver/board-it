@@ -35,7 +35,7 @@ export default class Board extends HTMLElement {
     this.#position = position ?? this.position;
 
     this._edit = this.edit.bind(this);
-    this._submit = this.submit.bind(this);
+    this._updateTitle = this.updateTitle.bind(this);
     this._delete = this.delete.bind(this);
     this._create = this.create.bind(this);
   }
@@ -159,8 +159,8 @@ export default class Board extends HTMLElement {
   connectedCallback() {
     this.setupDOM();
 
-    this.input.addEventListener("blur", this._submit);
-    this.form.addEventListener("submit", this._submit);
+    this.input.addEventListener("blur", this._updateTitle);
+    this.form.addEventListener("submit", this._updateTitle);
     this.editButton.addEventListener("click", this._edit);
     this.deleteButton.addEventListener("click", this._delete);
     this.createButton.addEventListener("click", this._create);
@@ -168,9 +168,9 @@ export default class Board extends HTMLElement {
 
   disconnectedCallback() {
     this.editButton.removeEventListener("click", this._edit);
-    this.form.removeEventListener("submit", this._submit);
+    this.form.removeEventListener("submit", this._updateTitle);
     this.deleteButton.removeEventListener("click", this._delete);
-    this.input.removeEventListener("blur", this._submit);
+    this.input.removeEventListener("blur", this._updateTitle);
     this.createButton.removeEventListener("click", this._create);
   }
 
@@ -305,7 +305,7 @@ export default class Board extends HTMLElement {
     }, 0);
   }
 
-  async submit(event) {
+  async updateTitle(event) {
     event.preventDefault();
     // used to cancel blur's double submit
     if (
@@ -313,12 +313,7 @@ export default class Board extends HTMLElement {
       (event.type === "blur" && event.relatedTarget === this.editButton)
     )
       return;
-    const position = generateKeyBetween(
-      this.previousSibling?.position ?? null,
-      this.nextSibling?.position ?? null,
-    );
     const formData = new FormData(this.form);
-    formData.append("position", position);
     await this.update(formData);
   }
 
